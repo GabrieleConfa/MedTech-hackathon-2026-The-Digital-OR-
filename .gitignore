@@ -59,3 +59,9 @@ src/EmaApp/DigitalOR/Logs/
 src/EmaApp/DigitalOR/Temp/
 src/EmaApp/*.pptx
 src/EmaApp/debug.log
+
+# Difix remote test: local copy of the remote manifest (host and user names)
+tools/difix_remote/manifest_local.txt
+
+# Pipeline runs (one folder per video) and the teammate pipeline's local data
+outputs/runs/
