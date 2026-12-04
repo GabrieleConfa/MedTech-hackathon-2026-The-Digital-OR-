@@ -1,0 +1,99 @@
+# Two environments:
+#   default -> without an NVIDIA GPU:   pixi install
+#   gpu     -> with an NVIDIA GPU:      pixi install -e gpu   (includes gsplat training; ./setup.sh does it)
+# Frames and COLMAP work in both. Training only in "gpu".
+# Exact versions are in pixi.lock: install with --frozen (or --locked) to keep them.
+
+[workspace]
+name = "virtual-or"
+version = "0.1.0"
+description = "Video -> COLMAP -> 3D Gaussian Splatting (.ply)"
+channels = ["conda-forge"]
+platforms = [
+  "linux-64",
+  # PC with an NVIDIA GPU: used only by the "gpu" environment
+  { name = "linux-64-cuda", platform = "linux-64", cuda = "12.9" },
+]
+
+# ---------------------------------------------------------------------------
+# Common to all environments
+# ---------------------------------------------------------------------------
+[dependencies]
+python = "3.12.*"
+ffmpeg = "*"
+numpy = "*"
+scipy = "*"
+py-opencv = "*"             # includes ArUco
+pillow = "*"
+matplotlib-base = "*"
+tqdm = "*"
+plyfile = "*"
+nodejs = "24.*"             # web viewer (not used by the pipeline)
+git = "*"
+
+# ---------------------------------------------------------------------------
+# Without an NVIDIA GPU
+# ---------------------------------------------------------------------------
+[feature.cpu]
+platforms = ["linux-64"]
+
+[feature.cpu.dependencies]
+# Same version as the gpu environment: the options change between COLMAP 3.x and 4.x
+colmap = { version = "4.2.1.*", build = "cpu*" }
+
+# ---------------------------------------------------------------------------
+# With an NVIDIA GPU
+# RTX 5060 = Blackwell (sm_120): needs CUDA >= 12.8. Our driver goes up to 13.2,
+# but the most recent builds require >= 13.4: that is why we stay on 12.9.
+# ---------------------------------------------------------------------------
+[feature.gpu]
+platforms = ["linux-64-cuda"]
+
+[feature.gpu.dependencies]
+cuda-version = "12.9.*"
+colmap = { version = "4.2.1.*", build = "cuda_129*" }
+
+# Training (gsplat comes precompiled)
+pytorch-gpu = "*"
+torchvision = "*"
+gsplat = "1.5.3.*"          # the example scripts must come from the v1.5.3 tag
+
+# Compiling fused-ssim
+cuda-nvcc = "12.9.*"
+cuda-cudart-dev = "12.9.*"
+gxx_linux-64 = "14.*"       # nvcc 12.9 does not accept gcc 15 (the one of Ubuntu 26.04)
+ninja = "*"
+setuptools = "*"
+wheel = "*"
+
+# Libraries of the training scripts
+numpy = "<2"                # required by the pycolmap used by gsplat
+scikit-learn = "*"
+imageio = "*"
+imageio-ffmpeg = "*"
+pyyaml = "*"
+tyro = ">=0.8.8"
+viser = "*"
+splines = "*"
+tensorboard = "*"
+tensorly = "*"
+torchmetrics = "*"
+
+[feature.gpu.pypi-options]
+# fused-ssim's setup.py imports torch: it must see the one of the environment.
+no-build-isolation = ["fused-ssim"]
+
+[feature.gpu.pypi-dependencies]
+fused-ssim = { git = "https://github.com/rahul-goel/fused-ssim", rev = "328dc9836f513d00c4b5bc38fe30478b4435cbb5" }
+nerfview = { git = "https://github.com/nerfstudio-project/nerfview", rev = "4538024fe0d15fd1a0e4d760f3695fc44ca72787" }
+# Careful: this is NOT the official pycolmap. gsplat 1.5.3 uses this one (SceneManager).
+pycolmap = { git = "https://github.com/rmbrualla/pycolmap", rev = "cc7ea4b7301720ac29287dbe450952511b32125e" }
+
+[feature.gpu.activation.env]
+CUDA_HOME = "$CONDA_PREFIX"
+TORCH_CUDA_ARCH_LIST = "12.0"   # compute capability of the GPU (12.0 = RTX 50xx); setup.sh sets it
+
+# ---------------------------------------------------------------------------
+[environments]
+default = ["cpu"]
+gpu = ["gpu"]
