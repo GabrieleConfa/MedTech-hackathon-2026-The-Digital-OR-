@@ -49,6 +49,7 @@ def test_wsl_command_quotes_paths_and_adds_pixi(tmp_path):
     script = cmd[4]
     assert script.startswith('export PATH="$HOME/.pixi/bin:$PATH";')
     assert "'/mnt/" in script and "room video.mov'" in script        # space survives quoting
+    assert "bash ./pipeline_v2_processed.sh " in script   # no exec bit needed in the clone
     assert "--aruco 15" in script and " 30000 2 --name room_1" in script
     assert data_dir.endswith("/src/virtual_or_pipeline/data/room_1")
 
