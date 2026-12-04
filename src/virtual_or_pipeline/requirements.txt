@@ -1,0 +1,224 @@
+VIDEO -> .PLY PIPELINE (3D GAUSSIAN SPLATTING): WHAT YOU NEED AND HOW TO USE IT
+================================================================================
+
+This is NOT a pip file. Python, COLMAP, ffmpeg, PyTorch and CUDA are all installed
+together with pixi, in the exact versions of pixi.lock (section 2).
+Do not install anything by hand with pip or conda: it would change the versions.
+
+
+WHAT IT DOES
+------------
+From a video of a room to a splat .ply, with a single command:
+  1. frames: for every kept frame, the sharpest of 3 (or more) candidates.
+     HDR videos (iPhone) are converted to SDR with a fixed curve
+  2. COLMAP: camera poses, upright scene (Y up); in meters if there are ArUco
+     markers in the room
+  3. preprocessing: uniform exposure across frames, weights for saturated pixels,
+     a depth map for every frame with Depth Anything V2
+  4. gsplat training (mcmc strategy) with a depth constraint and automatic cleanup
+     of the "clouds"
+  5. diagnostics: a report with the problems found and what to do
+
+
+1. WHAT YOUR PC NEEDS
+---------------------
+- Linux x86_64. Tested on Ubuntu. No Windows or macOS (WSL2 not tested).
+- NVIDIA GPU with at least 8 GB of memory.
+  Tested on an RTX 5060 Laptop (8 GB). RTX 20xx/30xx/40xx should work: setup.sh
+  adapts the compilation to the GPU by itself. Older GPUs are not tested.
+- NVIDIA driver 575 or newer (CUDA 12.9 is needed). We use 595.99.
+  Check with: nvidia-smi. You do NOT need a system CUDA toolkit: pixi brings it.
+- pixi 0.78 or newer:   curl -fsSL https://pixi.sh/install.sh | sh
+  (then reopen the terminal). To update it: pixi self-update
+- curl:   sudo apt install curl
+- Vulkan of the NVIDIA driver: only for HDR videos. It usually comes with the
+  proprietary driver. setup.sh checks it.
+- Disk space: ~16 GB for the installation (environment 14 GB, Depth Anything
+  1.3 GB, LPIPS 0.25 GB), plus 1.5-3 GB for every processed video.
+- Internet: only for the setup.
+
+
+2. SETUP (once, with internet)
+------------------------------
+    cd virtual_or_pipeline
+    ./setup.sh            # Depth Anything "large": the best one, NON-commercial use only
+    ./setup.sh small      # or "small": Apache 2.0 license
+
+setup.sh:
+  1. checks system, GPU, driver and free space;
+  2. writes the "compute capability" of the GPU into pixi.toml (TORCH_CUDA_ARCH_LIST),
+     to compile fused-ssim for that card;
+  3. creates the pixi "gpu" environment in .pixi/ (~14 GB; compiles fused-ssim);
+  4. downloads into third_party/ the gsplat v1.5.3 training scripts and Depth Anything V2
+     with its weights;
+  5. tests COLMAP, ffmpeg and Vulkan, gsplat, fused-ssim and LPIPS on the GPU.
+
+Time: 20-40 minutes, depending on the connection. If it stops, just run it again.
+Everything stays inside this folder, except the LPIPS weights (~/.cache/torch) and
+the pixi cache (~/.cache/rattler).
+To remove everything: delete the folder, and possibly the two caches.
+
+You can also use the environment by hand:
+    pixi shell -e gpu --frozen       # shell with the right python, colmap, ffmpeg; "exit" to leave
+    pixi run -e gpu --frozen COMMAND # a single command
+
+
+3. USAGE
+--------
+The video can be in any folder. The results always go into
+virtual_or_pipeline/data/<name>/. Every run creates a new folder and never
+overwrites anything.
+
+Quick test:
+    ./pipeline_v2_processed.sh /path/to/video.mov 7000 2 --name room --max-side 1920
+
+    arguments:  VIDEO  STEPS  FPS
+      STEPS  7000 for tests, 15000-20000 for the final version
+      FPS    frames kept for every second of video. Aim for 200-400 frames in total
+             (e.g. a 3-minute video -> 2)
+
+Final version, reusing the frames and COLMAP of the test without redoing them:
+    ./pipeline_v2_processed.sh data/room 15000 --gpu-load 0.6
+
+Our recipe for the operating room (3.5-minute video, 2816x1584, HDR, 8 ArUco
+markers of 15 cm), in two steps:
+    # step 1: frames, COLMAP, markers -> meters, depth (~35 min). Then read data/sala/aruco.txt
+    ./pipeline_v2_processed.sh video.MOV 15000 2 --name sala --saturated-weight 1 \
+        --candidates 5 --min-sharpness 0.3 --max-side 1920 --aruco 15 --stop-after pre
+    # step 2: training (~40 min) -> data/sala_v2
+    ./pipeline_v2_processed.sh data/sala 15000 --saturated-weight 1 --gpu-load 0.5 --cap-max 1500000
+Result on the RTX 5060 Laptop: 431/431 frames registered, PSNR 31.6, SSIM 0.959,
+LPIPS 0.109, 1.4 million Gaussians, 354 MB .ply, in meters.
+
+Most useful options (all of them: ./pipeline_v2_processed.sh -h):
+  --max-side 1920        frames at most 1920 px. Without it, the video resolution is
+                         used: a 4K video can fill 8 GB of GPU memory
+  --aruco 15             ArUco markers in the room (OpenCV dictionary 4x4_50), side
+                         of the black square in cm. Scene in meters, floor at Y = 0,
+                         origin at the center of marker 0, which must lie on the floor.
+                         Print the markers on paper and keep them flat. Report in aruco.txt
+  --saturated-weight 1   white and very bright rooms (walls at 250 in most frames)
+  --candidates 5 --min-sharpness 0.3
+                         shaky videos: more candidates per frame, drops blurry frames
+  --gpu-load 0.6         the GPU works 60% of the time: less heat (laptops),
+                         training ~1.4-1.7 times longer
+  --cap-max N            maximum number of Gaussians (default 1,000,000)
+  --exclude 85 86 87     removes frames with a wrong pose (the diagnostics point at them)
+  --depth off            without Depth Anything
+  --stop-after frames|colmap|pre
+                         stops after that step, to check before going on
+
+What you find in data/<name>/:
+  results/ply/point_cloud_<STEPS-1>.ply   the splat, standard 3DGS format
+  summary.txt                             registered frames, quality, times, paths
+  results/renders/turn360_final.jpg       360° turn: this is where clouds show up
+  diagnostics/report.txt                  at the end, the problems found (✗ and ⚠) and what to do
+  diagnostics/*.png                       plots per image, of the training and of the Gaussians
+
+Coordinates of the .ply: Y up, right-handed like COLMAP. In meters only with
+--aruco; without it the scale is arbitrary. SuperSplat (https://superspl.at/editor)
+sets Rotation Z = 180 when opening the file: set it back to 0, the file already has Y up.
+
+There is also version 1, simpler (no preprocessing or cleanup), kept for
+comparison: ./pipeline.sh VIDEO STEPS FPS  (help: ./pipeline.sh -h).
+
+
+4. HOW TO FILM THE VIDEO (it matters more than the parameters)
+--------------------------------------------------------------
+- Landscape, 1x lens, no zoom. HDR off, exposure and focus locked. Lights on
+  before you start.
+- Slowly. Never turn on the spot: to change direction, walk along an arc while
+  turning. A full turn should take no less than 12 seconds.
+- Three loops at three heights: ~1 m looking slightly up, eye level looking straight,
+  ~2 m (arms raised) looking slightly down.
+- The perimeter of the room looking towards the center, then loops around the
+  important objects. What is not filmed from several sides will not come out.
+- No people moving, never your own feet in the frame.
+- On white walls or smooth surfaces always keep an edge or an object in view.
+- End where you started. Typical length: 3-5 minutes.
+- The first check is quick: --stop-after colmap, then read diagnostics/report.txt.
+
+
+5. VERSIONS (from pixi.lock, "gpu" environment)
+-----------------------------------------------
+python            3.12.16
+pytorch-gpu       2.13.0  (CUDA 12.9 build)
+torchvision       0.28.0
+cuda-version      12.9    (cuda-nvcc 12.9.86, gxx_linux-64 14.4.0: they compile fused-ssim)
+gsplat            1.5.3
+fused-ssim        git rahul-goel/fused-ssim @ 328dc98
+pycolmap          git rmbrualla/pycolmap @ cc7ea4b (NOT the official pycolmap: the one gsplat uses)
+nerfview          git nerfstudio-project/nerfview @ 4538024
+colmap            4.2.1   (CUDA build)
+ffmpeg            9.0.2   (with libplacebo 7.387 for HDR)
+py-opencv         5.0.0   (with ArUco)
+numpy             1.26.4  (below 2, for pycolmap)
+scipy             1.17.1
+scikit-learn      1.9.1
+pillow            13.0.0
+plyfile           1.1
+matplotlib-base   3.11.2
+torchmetrics      1.9.0
+tensorboard       2.21.0
+viser             1.1.1
+tyro              1.0.17
+imageio           2.38.2
+pyyaml            6.0.3
+tensorly          0.8.2
+splines           0.3.3
+tqdm              4.70.1
+
+Outside pixi, downloaded by setup.sh into third_party/:
+gsplat example scripts      tag v1.5.3 (commit 937e299), the same version as the package
+Depth Anything V2           code from GitHub (we used commit a561b84) and weights
+                            from Hugging Face (depth-anything/Depth-Anything-V2-Large, 1.3 GB)
+
+
+6. LICENSES
+-----------
+- Depth Anything V2: "large" and "base" are CC BY-NC 4.0, i.e. non-commercial use
+  only. "small" is Apache 2.0. Choose it with ./setup.sh small and then
+  --depth small in the pipeline.
+- gsplat: Apache 2.0. COLMAP: BSD. conda-forge ffmpeg: GPL.
+
+
+7. COMMON PROBLEMS
+------------------
+"CUDA out of memory"              --max-side 1920; if that is not enough, --cap-max 500000
+"no kernel image is available"    fused-ssim was compiled for another GPU: delete
+                                  .pixi/ and run ./setup.sh again
+ffmpeg or Vulkan error with an HDR video
+                                  install the Vulkan support of the driver (see
+                                  setup.sh) or film the video with HDR off
+pixi error about "platforms" or "cuda"
+                                  pixi too old: pixi self-update
+COLMAP registers few frames       it almost always depends on the video (section 4).
+                                  Read diagnostics/report.txt
+clouds in the 360° turn           docs/V2_CHANGES.md, "Where to start tuning"
+GPU too hot (laptop)              --gpu-load 0.6
+with fewer than 1000 steps the summary has no "Quality" line
+                                  normal: gsplat names that file val_step0499.json;
+                                  the diagnostics report has the numbers
+
+
+8. CONTENT OF THE FOLDER
+------------------------
+requirements.txt              this file
+setup.sh                      setup (section 2)
+pipeline_v2_processed.sh      the pipeline to use: it enters the pixi environment by itself
+pipeline.sh                   version 1, for comparison
+pixi.toml, pixi.lock          environment definition and exact versions
+tools/pipeline.py             v1 pipeline (v2 uses its shared functions)
+tools/train.py                gsplat training with the evaluation curves
+tools/diagnostics.py          report of the problems (runs by itself at the end)
+tools/v2/pipeline_v2.py       v2 pipeline: frames, COLMAP, preprocessing, training
+tools/v2/aruco.py             ArUco markers -> scene in meters
+tools/v2/photometry.py        uniform exposure and weights of saturated pixels
+tools/v2/depth_maps.py        depth with Depth Anything V2
+tools/v2/train_v2.py          v2 training: depth loss, weights, limits, cleanup
+tools/v2/cleanup.py           cleanup of the Gaussians (also on its own, on a .ply)
+tools/v2/download_depth.sh    downloads Depth Anything V2 (setup.sh uses it)
+docs/V2_CHANGES.md            every v2 change, the parameters and the log of our runs
+docs/PARAMETERS.md            the meaning of every number in the diagnostics
+
+Created later: .pixi/ (environment), third_party/ (gsplat, Depth Anything), data/ (results).
