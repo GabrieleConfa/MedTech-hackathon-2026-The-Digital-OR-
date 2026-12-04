@@ -37,12 +37,20 @@ patient positioning and assistance systems). Mentor: Iryna Repinetska.
 ## Unity viewer (sibling project, where the work happens now)
 
 - The viewer, measurement and accuracy assessment are built in Unity at
-  `C:/File/HackathonMed/Magdeburg/New Unity Project`. **Read its `CLAUDE.md` first** when working
+  `unity/` (inside this repo since 2026-12-04). **Read its `CLAUDE.md` first** when working
   on the viewer: status, user rules, how to drive the open Editor, architecture, gotchas.
+- **One-click pipeline (2026-12-04):** `scripts/run_pipeline.py` (stdlib only) = video + objects
+  .txt -> teammate pipeline `src/virtual_or_pipeline` in WSL2 (frames, COLMAP, ArUco, depth, gsplat
+  30k) -> `tools/splat_cleanup/clean_cpu.py --preset gentle` -> SAM 3 per object (`src/segmentation`)
+  -> highlight set; one folder per run in `outputs/runs/`, `result.json` for Unity. Protocol lines
+  `@@PROGRESS/@@RESULT/@@ERROR`, cancel = file `<run>/CANCEL`. `--dry-run` prints every command,
+  `--from-dataset` skips the GPU part. Tests: `tests/test_run_pipeline.py`. Guide: `docs/PIPELINE.md`.
+  The WSL2 part is untested (no NVIDIA GPU here). Unity start menu (`unity/Assets/DigitalOR/Launcher`)
+  runs it. **No absolute paths in committed files** (user rule: anyone can download and run it).
 - Key user rules (details there): never launch/close Unity from the shell (it runs elevated; the
   user opens Unity via Unity Hub, Claude only uses `unity command ... --project-path`); no
   assistant/LLM layer; say what you plan before larger work; no commits unless asked.
-- Splats trained from this pipeline go to `New Unity Project/Assets/StreamingAssets/Splats/` and
+- Runs of `scripts/run_pipeline.py` are opened from the Unity start menu (no fixed paths). Older splats went to `unity/Assets/StreamingAssets/Splats/` and
   are selected in `Assets/DigitalOR/Config/SplatConfig.asset` (`sourcePath`).
 
 ## Pipeline and module map
@@ -83,7 +91,7 @@ or call `.venv/Scripts/python.exe` directly.
 
 ```powershell
 .venv\Scripts\Activate.ps1                         # PowerShell (Git Bash: source .venv/Scripts/activate)
-pytest                                             # verified: 6 passed
+pytest                                             # verified: 10 passed
 pytest tests/test_smoke.py::test_package_imports   # a single test
 ruff check .                                       # verified: all checks pass (line length 100, py310)
 ```
@@ -114,6 +122,29 @@ ruff check .                                       # verified: all checks pass (
   white_box 1,681 (0.31 x 0.16 x 0.23 m, on the blue cart, y 0.98-1.15 m); nearest centres 0.53 m.
   SAM 3 also hits look-alikes (monitor arm, table); the largest-group filter removes them.
   `outputs/seg_aruco/highlights` is what Unity loads.
+- `tools/splat_cleanup/` (2026-12-04, branch `exp/splat-cleanup`, see its README): delete-only
+  splat cleanup. SplatTransform 3.13.1 (local npm, WebGPU on the Arc) picks rows, `restore_rows.py`
+  copies the original rows (SplatTransform re-encodes opacity bits and reorders properties);
+  `clean_cpu.py` is the CPU route with `--protect-object highlights.json:robot_arm`;
+  `verify_and_report.py` checks bit-exactness. Run `outputs/splat_cleanup/20261204_aruco_v2`:
+  `st_gentle` (5.8 % removed, renders identical) is now THE Unity scene (user-approved);
+  highlights remapped by `remap_highlights.py` -> `outputs/seg_aruco/highlights_st_gentle`; default/aggressive presets punch
+  holes in the white walls (MCMC walls = many faint Gaussians). Checkpoint tag:
+  `safe/pre-splat-cleanup`.
+- **`data/sala_final_v1` (2026-12-04, FINAL dataset):** 431 frames, metric (m, Y up, floor y=0), gsplat MCMC
+  1.5 M Gaussians. Full chain done; results + README in `outputs/finishv1/` (00 original, 01 cleaned,
+  02 retrained full-res = BEST, 03 Difix VISUAL ONLY, each with `_highlights`; orbit videos V1-V3).
+  SAM 3 views/masks in `outputs/seg_final/`. `label_splats.py --same-frame-ply` labels a retrained splat
+  of the same COLMAP run with the existing views/masks. Tables: masks `outputs/seg_final/masks_table_{central,blue}`
+  (prompts "surgical table" --score 0.3 / "blue table"; "patient table" finds nothing), Unity set
+  `finishv1/02_..._BEST_highlights_tables` (`export_highlights.py --color id=r,g,b`).
+- `tools/difix_remote/` (2026-12-04): NVIDIA Difix test on a remote workstation (host/user only in the git-ignored `manifest_local.txt`)
+  (RTX 4000 Ada), everything in one sandbox folder (`$DIFIX_SANDBOX`, default `~/difix_sandbox`; the 2026-12-04 run used a dated name) (manifest copy:
+  `manifest_local.txt`; ssh only with `-o BatchMode=yes`; the remote shell is `sh`, so pipe scripts to `bash -s`).
+  Report: `outputs/difix/20261204_aruco_v2/REPORT.md`. Results: 2D Difix sharpens but invents
+  content; the distilled splat `step3/point_cloud_st_gentle_difix_VISUAL_ONLY.ply` is no better than
+  the control (`step3/control/..._control_no_difix.ply`, +10k steps without Difix: held-out PSNR
+  27.8 -> 32.0). Retrained splats need new highlights. NVIDIA license: non-commercial only.
 - Other pipeline stage scripts: TODO (all placeholders). COLMAP commands: TODO until COLMAP is installed.
 
 ## Conventions
