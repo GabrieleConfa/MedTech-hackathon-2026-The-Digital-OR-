@@ -1,0 +1,61 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Virtual environment
+.venv/
+.venv-sam/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Large data and outputs: ignore contents, keep folder skeletons
+# Every dataset folder in data/ (e.g. sala_aruco_v2, colmap1) is local only; the raw/ and
+# processed/ skeletons stay (their contents are ignored below).
+data/*
+!data/raw/
+!data/processed/
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+outputs/*
+!outputs/.gitkeep
+
+# Large binary formats anywhere else in the repo
+*.mp4
+*.mov
+*.avi
+*.ply
+*.splat
+*.pcd
+*.las
+*.laz
+*.pt
+*.ckpt
+
+# Model weights (SAM 3 etc.): local only, never committed
+models/
+*.safetensors
+
+# Node tools (SplatTransform installed locally in tools/splat_cleanup)
+node_modules/
+
+# Teammate app folder: binaries, logs, Unity temp files and slides are not source
+src/EmaApp/DesktopApp/*.exe
+src/EmaApp/DigitalOR/Logs/
+src/EmaApp/DigitalOR/Temp/
+src/EmaApp/*.pptx
+src/EmaApp/debug.log
