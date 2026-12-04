@@ -501,17 +501,20 @@ built app. Watch `pipeline.log` in the run folder on the first real run.
 - gsplat: Apache 2.0. COLMAP: BSD. conda-forge ffmpeg: GPL.
 - aras-p UnityGaussianSplatting: MIT. The original 3DGS (INRIA) license is non-commercial.
 - NVIDIA Difix (only in `tools/difix_remote`, not in the pipeline): non-commercial.
-- Repository license: TODO.
+- **This repository: [MIT](LICENSE).** Third-party code, models and weights it uses or downloads
+  keep their own licenses (above).
 
 ---
 
 ## Team and acknowledgements
 
-| Name | Role |
-|---|---|
-| TODO | TODO |
-| TODO | TODO |
-| TODO | TODO |
+Team:
+
+- Zunaira Namal
+- Marco Bertazzoli Cova
+- Marco Fiorini
+- Gabriele Confalonieri
+- Emanuele De Simone
 
 - **BEC Medical GmbH** for the challenge, and **Iryna Repinetska** for mentoring.
 - The hackathon organizers for the workstation, 3D glasses and data.
