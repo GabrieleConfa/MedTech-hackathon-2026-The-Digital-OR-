@@ -229,7 +229,7 @@ def reconstruction_command(args, name: str) -> tuple[list[str], str]:
         return ["bash", str(PIPELINE_DIR / "pipeline_v2_processed.sh"), *pipe_args], data_dir
     # wsl: pixi is installed in ~/.pixi/bin, which a non-interactive shell does not have on PATH.
     script = (f'export PATH="$HOME/.pixi/bin:$PATH"; cd {shlex.quote(pipe_dir)} && '
-              f"./pipeline_v2_processed.sh " + " ".join(shlex.quote(a) for a in pipe_args))
+              f"bash ./pipeline_v2_processed.sh " + " ".join(shlex.quote(a) for a in pipe_args))
     wsl = ["wsl.exe"] + (["-d", args.wsl_distro] if args.wsl_distro else []) + ["-e", "bash", "-lc", script]
     return wsl, data_dir
 
