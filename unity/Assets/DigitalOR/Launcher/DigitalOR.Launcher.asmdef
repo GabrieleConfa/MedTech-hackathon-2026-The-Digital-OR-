@@ -1,0 +1,16 @@
+{
+    "name": "DigitalOR.Launcher",
+    "rootNamespace": "DigitalOR.Launcher",
+    "references": [
+        "DigitalOR.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,25 @@
+{
+    "name": "DigitalOR.Editor",
+    "rootNamespace": "DigitalOR.EditorTools",
+    "references": [
+        "DigitalOR.Core",
+        "DigitalOR.Splat",
+        "DigitalOR.Navigation",
+        "DigitalOR.Measurement",
+        "DigitalOR.Registry",
+        "DigitalOR.Commands",
+        "DigitalOR.UI",
+        "DigitalOR.Launcher"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

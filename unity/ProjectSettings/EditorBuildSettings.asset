@@ -1,0 +1,14 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/DigitalOR/Scenes/StartMenu.unity
+    guid: 8087bb0c1f66f184aa73235383034b49
+  - enabled: 1
+    path: Assets/DigitalOR/Scenes/DigitalOR_Demo.unity
+    guid: b9d21533d2b05ec4da60f2fcd0564f60
+  m_configObjects: {}

@@ -1,0 +1,16 @@
+{
+    "name": "DigitalOR.Navigation",
+    "rootNamespace": "DigitalOR.Navigation",
+    "references": [
+        "DigitalOR.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

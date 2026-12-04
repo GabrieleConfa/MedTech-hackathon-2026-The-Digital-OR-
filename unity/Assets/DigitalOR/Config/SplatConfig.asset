@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b99f998c6e068ff42bb53f55266ca0ba, type: 3}
+  m_Name: SplatConfig
+  m_EditorClassIdentifier: DigitalOR.Splat::DigitalOR.Splat.SplatConfig
+  sourcePath: 
+  autoUpHint: 0
+  autoLevelAndAlignWalls: 0
+  orientationMaxSamples: 1000000
+  flipYDown: 0
+  mirrorX: 1
+  extraRotationEuler: {x: 0, y: 0, z: 0}
+  positionOffset: {x: 0, y: 0, z: 0}
+  splatScale: 1
+  opacityScale: 1
+  shOrder: 3
+  useRobustBounds: 1
+  boundsLowerPercentile: 2
+  boundsUpperPercentile: 98
+  boundsMaxSamples: 2000000
+  computeStartPose: 1
+  startMinClearanceFraction: 0.03
+  startMinOpacity: 0.05
+  startMaxSamples: 500000
+  enableRuntimeCleaning: 1
+  persistCleaningPerSource: 1
+  highlightManifestPath: 
+  registerHighlightObjects: 1
+  enableWalls: 0
+  persistWallsPerSource: 1
+  wallFitRadiusFraction: 0.06
+  wallMinOpacity: 0.01
+  wallInlierFraction: 0.004
+  wallBarrierFraction: 0.008
+  wallSurfacesVisible: 1
+  wallSurfaceAlpha: 0.9
+  wallSampleMax: 1500000
+  enableSplatPicking: 1
+  pickMinOpacity: 0.05
+  pickStopOpacity: 0.5
+  pickMaxPoints: 3000000
+  pickClusterSize: 4
+  pickDepthWindowFactor: 8
+  usePlaceholderWhenNoSplat: 1
+  placeholderUnitsPerMeter: 0.42
+  registerPlaceholderObjects: 1

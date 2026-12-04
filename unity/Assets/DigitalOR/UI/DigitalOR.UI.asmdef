@@ -1,0 +1,16 @@
+{
+    "name": "DigitalOR.UI",
+    "rootNamespace": "DigitalOR.UI",
+    "references": [
+        "DigitalOR.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
