@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b20a0ada697d75f4db82e54af1dd9672, type: 3}
+  m_Name: NavigationConfig
+  m_EditorClassIdentifier: DigitalOR.Navigation::DigitalOR.Navigation.NavigationConfig
+  moveSpeed: 1
+  autoSpeedFromScene: 1
+  autoSpeedFraction: 0.15
+  fastMultiplier: 4
+  slowMultiplier: 0.25
+  lookSensitivity: 2.5
+  invertY: 0
+  orbitSensitivity: 4
+  zoomStep: 0.12
+  panSpeed: 0.02
+  transitionSeconds: 1.2
+  focusPadding: 1
+  presetViewpoints: []
+  persistSavedViewpoints: 1
