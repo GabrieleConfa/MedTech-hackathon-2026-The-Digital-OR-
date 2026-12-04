@@ -1,0 +1,52 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        Title="Digital OR" Width="1000" Height="700" MinWidth="780" MinHeight="620"
+        WindowStartupLocation="CenterScreen" Background="#F4F7F7" FontFamily="Segoe UI" Foreground="#153339">
+  <Window.Resources>
+    <Style TargetType="Button"><Setter Property="Padding" Value="14,7"/><Setter Property="Margin" Value="0,3,8,3"/><Setter Property="MinHeight" Value="34"/></Style>
+    <Style TargetType="CheckBox"><Setter Property="Margin" Value="0,6,24,6"/><Setter Property="FontSize" Value="15"/></Style>
+  </Window.Resources>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="#143D42" Padding="24,13">
+      <DockPanel><TextBlock Name="Stage" DockPanel.Dock="Right" Foreground="#AFE3DB" VerticalAlignment="Center"/>
+        <TextBlock Text="Digital OR" FontSize="22" FontWeight="SemiBold" Foreground="White"/></DockPanel>
+    </Border>
+    <Grid Margin="24,16">
+      <StackPanel Name="Setup" MaxWidth="680" VerticalAlignment="Center">
+        <TextBlock Text="Prepare your room capture" FontSize="32" FontWeight="SemiBold" Margin="0,0,0,14"/>
+        <TextBlock Text="Source video" FontSize="17" FontWeight="SemiBold"/>
+        <TextBlock Text="Film the stationary objects from several angles. Keep nearby frames overlapping and include a known length if you need measurements." TextWrapping="Wrap" Margin="0,5,0,8"/>
+        <Border Background="White" BorderBrush="#C8D6D7" BorderThickness="1" Padding="14">
+          <DockPanel><Button Name="Browse" DockPanel.Dock="Right" Content="Choose video…"/><TextBlock Name="FileLabel" Text="Choose a local video" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></DockPanel>
+        </Border>
+        <TextBlock Text="Objects of interest" FontSize="17" FontWeight="SemiBold" Margin="0,18,0,4"/>
+        <StackPanel Orientation="Horizontal"><CheckBox Name="Robot" Content="Robot" IsChecked="True"/><CheckBox Name="Table" Content="Operating table" IsChecked="True"/><CheckBox Name="Cart" Content="Cart" IsChecked="True"/></StackPanel>
+        <Button Name="Explore" Content="Explore capture" HorizontalAlignment="Left" Background="#195956" Foreground="White" Margin="0,18,0,0" IsEnabled="False"/>
+      </StackPanel>
+      <DockPanel Name="Workspace" Visibility="Collapsed">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+          <Button Name="Back" DockPanel.Dock="Right" Content="Change capture"/>
+          <TextBlock Name="CaptureTitle" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+        </DockPanel>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+          <DockPanel><ComboBox Name="Mode" DockPanel.Dock="Right" Width="165" SelectedIndex="0"><ComboBoxItem>Offline examples</ComboBoxItem><ComboBoxItem>Adaption bridge</ComboBoxItem></ComboBox><TextBlock Text="Scene command" FontSize="16" FontWeight="SemiBold"/></DockPanel>
+          <DockPanel Margin="0,6,0,0"><Button Name="Send" Content="Send" DockPanel.Dock="Right" Margin="6,0,0,0"/><TextBox Name="Prompt" Padding="8,4" VerticalContentAlignment="Center" MaxLength="1000"/></DockPanel>
+          <TextBlock Name="Feedback" TextWrapping="Wrap" MinHeight="36" Margin="0,5,0,0" />
+        </StackPanel>
+        <TabControl Name="Views">
+          <TabItem Header="Source video">
+            <DockPanel Background="#14272A">
+              <StackPanel Orientation="Horizontal" DockPanel.Dock="Bottom" Margin="8,2"><Button Name="Play" Content="Play"/><Button Name="Pause" Content="Pause"/><Button Name="Restart" Content="Restart"/><TextBlock Name="VideoStatus" Foreground="White" VerticalAlignment="Center" TextWrapping="Wrap"/></StackPanel>
+              <MediaElement Name="Video" LoadedBehavior="Manual" UnloadedBehavior="Manual" Stretch="Uniform"/>
+            </DockPanel>
+          </TabItem>
+          <TabItem Header="Unity stub">
+            <DockPanel Background="#EEF5F4">
+              <TextBlock DockPanel.Dock="Top" Margin="12,8" Text="Simulated room · Click the plan and use WASD to move. All distances are demo values." TextWrapping="Wrap"/>
+              <Viewbox Stretch="Uniform"><Canvas Name="Plan" Width="620" Height="300" Background="#DCEBE8" Focusable="True" ClipToBounds="True"/></Viewbox>
+            </DockPanel>
+          </TabItem>
+        </TabControl>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>
