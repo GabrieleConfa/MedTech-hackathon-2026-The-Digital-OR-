@@ -1,0 +1,5 @@
+# Shell scripts run inside WSL/Linux (also from a Windows checkout through /mnt/c):
+# keep them LF on every checkout, or bash fails with "$'\r': command not found".
+*.sh text eol=lf
+pixi.toml text eol=lf
+pixi.lock text eol=lf
