@@ -213,6 +213,9 @@ def main():
                         help="keep only the largest connected group; voxel size as a fraction of "
                              "the room diagonal (0 = keep every group)")
     parser.add_argument("--meters-per-unit", type=float, help="measured scale of this PLY")
+    parser.add_argument("--same-frame-ply", action="store_true",
+                        help="allow a PLY other than the exported one, e.g. a retrained splat of the same "
+                             "COLMAP run in the same coordinates (views and masks must still match)")
     args = parser.parse_args()
     if not 1 <= args.min_views <= args.max_views or not 0 < args.agreement <= 1:
         parser.error("Need 1 <= min-views <= max-views and 0 < agreement <= 1.")
@@ -227,8 +230,17 @@ def main():
     views_path = args.views / "views.json"
     manifest = load_json(views_path)
     masks = load_json(args.masks / "masks.json")
-    if masks["views_sha256"] != digest(views_path) or manifest["ply_sha256"] != digest(args.ply):
-        parser.error("PLY, views and masks must come from the same export.")
+    if masks["views_sha256"] != digest(views_path):
+        parser.error("views and masks must come from the same export.")
+    if manifest["ply_sha256"] != digest(args.ply):
+        if not args.same_frame_ply:
+            parser.error("PLY, views and masks must come from the same export "
+                         "(use --same-frame-ply for a retrained splat of the same COLMAP run).")
+        # The cameras come from the COLMAP run, not from the PLY: a splat retrained from the
+        # same run lives in the same coordinates, so the views and masks still apply. The
+        # labels are computed for THIS PLY (its own depth buffers), not copied.
+        print("note: --same-frame-ply: labelling a PLY other than the one the views were exported "
+              "from; it must be in the same coordinates (same COLMAP run, no normalization change).")
     frames = {record["id"]: record for record in manifest["views"]}
     candidates = [dict(frames[m["id"]], **{k: m[k] for k in ("mask", "score", "area")})
                   for m in masks["frames"] if m["area"] > 0 and m["area"] >= args.min_area]
@@ -254,7 +266,7 @@ def main():
         save_highlight(args.ply, out / f"{args.ply.stem}_{slug or 'object'}.ply", selected)
         center = np.median(xyz[selected], axis=0).tolist() if np.any(selected) else None
         save_json(out / "geometry.json", {
-            "status": status, "prompt": masks["prompt"], "ply_sha256": manifest["ply_sha256"],
+            "status": status, "prompt": masks["prompt"], "ply_sha256": digest(args.ply),  # the PLY actually labelled
             "coordinates": "source PLY", "meters_per_unit": args.meters_per_unit,
             "gaussian_count": len(selected), "robot_count": int(selected.sum()),
             "dropped_outside_largest_group": dropped,

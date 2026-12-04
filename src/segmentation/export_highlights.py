@@ -8,6 +8,8 @@ Example:
   python src/segmentation/export_highlights.py --ply data/raw/sala/results/ply/point_cloud_6999.ply
       --result outputs/seg_sala/result:robot_arm outputs/seg_sala/result_whitebox:white_box
       --out outputs/seg_sala/highlights
+  --color object_id=r,g,b (0..1, repeatable) overrides the palette colour of one object, e.g.
+      --color table_central=1,0.1,0.05 --color table_blue=0.1,0.35,1
 """
 import argparse
 import sys
@@ -29,6 +31,21 @@ def parse_result(text):
     return Path(folder), object_id
 
 
+def parse_colors(items, parser):
+    """['id=r,g,b', ...] -> {id: [r, g, b]} with components in 0..1."""
+    colors = {}
+    for item in items:
+        object_id, _, rgb = item.partition("=")
+        try:
+            values = [float(v) for v in rgb.split(",")]
+        except ValueError:
+            values = []
+        if not object_id or len(values) != 3 or not all(0.0 <= v <= 1.0 for v in values):
+            parser.error(f"--color {item!r}: expected object_id=r,g,b with values in 0..1")
+        colors[object_id] = values
+    return colors
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -36,7 +53,10 @@ def main():
     parser.add_argument("--result", required=True, nargs="+",
                         help="label_splats output folders, optionally folder:object_id")
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--color", action="append", default=[], metavar="ID=R,G,B",
+                        help="colour of one object (0..1 per channel); default: the palette")
     args = parser.parse_args()
+    colors = parse_colors(args.color, parser)
 
     ply_hash = digest(args.ply)
     points = vertices(args.ply)
@@ -66,13 +86,16 @@ def main():
             objects.append({
                 "id": object_id, "display_name": object_id.replace("_", " ").capitalize(),
                 "prompt": prompt, "labels": f"{object_id}.labels",
-                "color": list(PALETTE[index % len(PALETTE)]), "count": int(labels.sum()),
+                "color": colors.get(object_id, list(PALETTE[index % len(PALETTE)])), "count": int(labels.sum()),
                 "box_min": lo.tolist(), "box_max": hi.tolist(),
                 "median": np.median(pts, axis=0).tolist(),
             })
             print(f"{object_id}: {labels.sum()} Gaussians ({prompt!r})")
         if not objects:
             parser.error("No detected objects to export.")
+        unknown = set(colors) - {o["id"] for o in objects}
+        if unknown:
+            parser.error(f"--color for unknown object(s): {', '.join(sorted(unknown))}")
         save_json(out / "highlights.json", {
             "version": 1, "ply_sha256": ply_hash, "gaussian_count": len(xyz),
             "coordinates": "source PLY", "objects": objects,
