@@ -12,10 +12,28 @@ measurement between two objects.
 > **Demo only.** This is a hackathon prototype, not a validated measurement or safety system.
 > Distances are approximate and must not be used for clinical or safety decisions.
 
+## Try it now: download and run our best scene
+
+No installation, no GPU pipeline, no Unity: a ready-to-run Windows build with our best
+reconstruction of the operating room (1,405,250 Gaussians, in meters, with the robot arm, the
+white box and the two tables highlighted).
+
+1. Download `DigitalOR_Viewer_win64.zip` (358 MB) from the
+   [latest release](https://github.com/GabrieleConfa/MedTech-hackathon-2026-The-Digital-OR-/releases/latest).
+2. Unzip it anywhere outside a clone of this repository and start `Digital OR.exe`.
+3. In the start menu: **Previous results** -> `finishv1_BEST_tables`.
+4. Press `T` for the animated table-gap measurement, `F2` for the highlights, `M` to measure,
+   WASD + right mouse to move, `F1` for all controls.
+
+Needs Windows 10/11 64-bit and a GPU with DirectX 12. The scene is not in git (`*.ply` files
+are too large); it ships only in the release. `README.txt` inside the zip holds the file's
+size and SHA-256 to check a download.
+
 ---
 
 ## Contents
 
+0. [Try it now: download and run our best scene](#try-it-now-download-and-run-our-best-scene)
 1. [Challenge](#challenge)
 2. [How it works](#how-it-works)
 3. [The pipeline stage by stage](#the-pipeline-stage-by-stage)
@@ -309,19 +327,21 @@ outputs/runs/<video>_<YYYYMMDD_HHMMSS>/
 └── result.json             summary for Unity
 ```
 
-`result.json` (example; paths are absolute paths on the machine that ran the pipeline):
+`result.json` (example; paths are relative to the repository root, so a copied repository or
+`outputs/` folder still opens on another machine; only folders outside the repository are stored
+as absolute paths):
 
 ```json
 {
   "version": 1,
-  "run_dir": ".../outputs/runs/room_20261204_235011",
-  "ply": ".../outputs/runs/room_20261204_235011/cleanup/scene_clean.ply",
-  "highlights": ".../outputs/runs/room_20261204_235011/highlights",
+  "run_dir": "outputs/runs/room_20261204_235011",
+  "ply": "outputs/runs/room_20261204_235011/cleanup/scene_clean.ply",
+  "highlights": "outputs/runs/room_20261204_235011/highlights",
   "metric": true,
   "meters_per_unit": 1.0,
   "objects": ["white_box", "blue_table"],
   "not_found": [],
-  "dataset": ".../recon",
+  "dataset": "outputs/runs/room_20261204_235011/recon",
   "minutes": 12.5,
   "dry_run": false
 }
@@ -329,7 +349,7 @@ outputs/runs/<video>_<YYYYMMDD_HHMMSS>/
 
 **Protocol for other front ends:** stdout carries `@@PROGRESS {"stage","index","total","message"}`
 when a stage starts (`reconstruction`, `copy`, `cleanup`, `segmentation`, `highlights`, `done`),
-`@@RESULT {...}` (the content of `result.json`) at the end, or
+`@@RESULT {...}` (the content of `result.json`, with absolute paths) at the end, or
 `@@ERROR {"message","cancelled","run_dir"}`. Every other line is log text. To cancel, create the
 file `<run_dir>/CANCEL`: the running stage is stopped within a second (inside WSL too).
 
@@ -447,7 +467,7 @@ on an RTX 5060 Laptop; 30,000 steps take longer.
 ## Tests and what was verified
 
 ```powershell
-.venv\Scripts\python.exe -m pytest        # 21 tests: pipeline dry run, WSL quoting, stream parsing, cancel, cleanup
+.venv\Scripts\python.exe -m pytest        # 21 tests: pipeline dry run, run names, WSL quoting, stream parsing, cancel, cleanup
 .venv\Scripts\ruff.exe check .
 ```
 
@@ -474,8 +494,8 @@ built app. Watch `pipeline.log` in the run folder on the first real run.
 | `unity/` | the Unity app: start menu, viewer, measurement, highlights, JSON commands |
 | `tests/` | pytest suite |
 | `docs/PIPELINE.md` | pipeline guide (setup, use, troubleshooting) |
+| `docs/CHALLENGE.md` | the hackathon challenge brief |
 | `tools/difix_remote/` | NVIDIA Difix experiments on a remote GPU (not in the pipeline; visual only, non-commercial license) |
-| `scripts/clean_splat.py` | older standalone splat filter |
 | `data/`, `outputs/`, `models/` | local data, results and weights (git-ignored) |
 
 ---

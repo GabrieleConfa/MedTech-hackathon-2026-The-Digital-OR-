@@ -53,13 +53,6 @@ models/
 # Node tools (SplatTransform installed locally in tools/splat_cleanup)
 node_modules/
 
-# Teammate app folder: binaries, logs, Unity temp files and slides are not source
-src/EmaApp/DesktopApp/*.exe
-src/EmaApp/DigitalOR/Logs/
-src/EmaApp/DigitalOR/Temp/
-src/EmaApp/*.pptx
-src/EmaApp/debug.log
-
 # Difix remote test: local copy of the remote manifest (host and user names)
 tools/difix_remote/manifest_local.txt
 

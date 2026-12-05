@@ -11,7 +11,8 @@ as before: saving them at every evaluation would cost ~50 MB each time.
     python tools/train.py mcmc --data-dir data/room --result-dir data/room/results \\
         --max-steps 7000 --eval-steps 500 1000 1500 ... 7000 --no-normalize-world-space ...
 
-./pipeline.sh uses it instead of simple_trainer.py; tools/v2/train_v2.py builds on it.
+The v1 pipeline (tools/pipeline.py) uses it instead of simple_trainer.py; tools/v2/train_v2.py
+builds on it.
 """
 import json
 import sys

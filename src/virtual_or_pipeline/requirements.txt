@@ -119,8 +119,8 @@ Coordinates of the .ply: Y up, right-handed like COLMAP. In meters only with
 --aruco; without it the scale is arbitrary. SuperSplat (https://superspl.at/editor)
 sets Rotation Z = 180 when opening the file: set it back to 0, the file already has Y up.
 
-There is also version 1, simpler (no preprocessing or cleanup), kept for
-comparison: ./pipeline.sh VIDEO STEPS FPS  (help: ./pipeline.sh -h).
+Version 1 (simpler: no preprocessing or cleanup) has no entry script any more;
+tools/pipeline.py keeps its functions, which v2 reuses.
 
 
 4. HOW TO FILM THE VIDEO (it matters more than the parameters)
@@ -206,7 +206,6 @@ with fewer than 1000 steps the summary has no "Quality" line
 requirements.txt              this file
 setup.sh                      setup (section 2)
 pipeline_v2_processed.sh      the pipeline to use: it enters the pixi environment by itself
-pipeline.sh                   version 1, for comparison
 pixi.toml, pixi.lock          environment definition and exact versions
 tools/pipeline.py             v1 pipeline (v2 uses its shared functions)
 tools/train.py                gsplat training with the evaluation curves

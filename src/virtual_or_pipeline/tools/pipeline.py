@@ -1,12 +1,13 @@
 """Full pipeline (v1): video -> frames -> COLMAP -> upright scene (optionally in meters) -> gsplat -> .ply
 
-Run it with ./pipeline.sh from the project folder (it enters the gpu environment by itself):
+The v2 pipeline (pipeline_v2_processed.sh) is the one to use. This file is kept because v2
+imports its helper functions; v1 can still run on its own from the project folder:
 
-    ./pipeline.sh VIDEO STEPS FPS [options]
+    pixi run -e gpu --frozen python tools/pipeline.py VIDEO STEPS FPS [options]
 
 Examples:
-    ./pipeline.sh videos/room.mp4 7000 3
-    ./pipeline.sh videos/room.mp4 30000 3 --name room_final --scale 12.0 31.5 2.00
+    pixi run -e gpu --frozen python tools/pipeline.py videos/room.mp4 7000 3
+    pixi run -e gpu --frozen python tools/pipeline.py videos/room.mp4 30000 3 --name room_final --scale 12.0 31.5 2.00
 
 Every run creates a NEW folder in data/ and never overwrites anything.
 The v2 pipeline (tools/v2/pipeline_v2.py) reuses the helper functions of this file.

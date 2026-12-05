@@ -3,7 +3,7 @@
 The v2 removes the **clouds in the middle of the room** and the **errors on images
 with different exposure** that showed up in our `camera_v3` test (v1). It keeps the
 parts of v1 that worked unchanged: COLMAP, upright scene and diagnostics. The v1
-(`./pipeline.sh`) is still there, for comparison.
+entry script was removed; its shared functions live on in `tools/pipeline.py`.
 
 This file is the reference to **tune the parameters run after run**: at the bottom
 there is the [log of our runs](#log-of-our-runs).
