@@ -75,6 +75,45 @@ def test_dry_run_end_to_end(tmp_path, capsys):
     assert result["dry_run"] is True and result["objects"] == ["robotic_arm", "white_box"]
 
 
+def test_safe_name_keeps_one_plain_folder_name():
+    assert rp.safe_name("../my room; rm -rf") == "my_room_rm_-rf"
+    assert rp.safe_name("C:\\a\\b") == "C_a_b"
+    assert rp.safe_name("???") == "run"
+
+
+def test_portable_paths_are_relative_to_the_repo(tmp_path):
+    assert rp.portable(rp.REPO / "outputs" / "runs" / "a" / "x.ply") == "outputs/runs/a/x.ply"
+    assert rp.portable(tmp_path / "x.ply") == str((tmp_path / "x.ply").resolve())   # outside
+
+
+def test_result_json_relative_and_result_line_absolute(tmp_path, capsys, monkeypatch):
+    # Treat tmp_path as the repo root, so the run folder lies "inside the repo".
+    monkeypatch.setattr(rp, "REPO", tmp_path.resolve())
+    video = tmp_path / "room.mov"
+    video.write_bytes(b"")
+    code = rp.main(["--video", str(video), "--prompt-text", "arm", "--dry-run", "--backend", "wsl",
+                    "--out", str(tmp_path / "runs"), "--name", "my run/1"])
+    out = capsys.readouterr().out
+    assert code == 0, out
+    on_disk = json.loads((tmp_path / "runs" / "my_run_1" / "result.json").read_text(encoding="utf-8"))
+    assert on_disk["run_dir"] == "runs/my_run_1"
+    assert on_disk["ply"] == "runs/my_run_1/cleanup/scene_clean.ply"
+    line = next(x for x in out.splitlines() if x.startswith("@@RESULT "))
+    assert Path(json.loads(line[9:])["ply"]).is_absolute()
+
+
+def test_existing_reconstruction_folder_is_refused(tmp_path, capsys, monkeypatch):
+    # The teammate pipeline would write to data/<name>_2 and the copy would take the old folder.
+    monkeypatch.setattr(rp, "PIPELINE_DIR", tmp_path / "pipe")
+    (tmp_path / "pipe" / "data" / "t").mkdir(parents=True)
+    video = tmp_path / "room.mov"
+    video.write_bytes(b"")
+    code = rp.main(["--video", str(video), "--prompt-text", "arm", "--backend", "local",
+                    "--fps", "2", "--out", str(tmp_path / "runs"), "--name", "t"])
+    assert code == 1
+    assert "already exists" in capsys.readouterr().out
+
+
 def test_errors_are_reported_not_raised(tmp_path, capsys):
     code = rp.main(["--video", str(tmp_path / "missing.mov"), "--prompt-text", "arm",
                     "--out", str(tmp_path / "runs"), "--name", "x"])

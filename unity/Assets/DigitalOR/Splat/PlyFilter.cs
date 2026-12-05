@@ -7,7 +7,7 @@
 // Why:   The splat package (never modified) has no runtime opacity cutoff and loads only from a
 //        file path, so runtime cleaning (SplatCleaning) renders a filtered copy instead.
 // How it connects: SplatCleaning calls it on a worker thread; the output goes to the cache folder.
-//        Same filter as digital-or/scripts/clean_splat.py's opacity step.
+//        Offline, delete-only cleanup is digital-or/tools/splat_cleanup/clean_cpu.py.
 // Barriers: plane (n, d) with n pointing into the room; a Gaussian centre p is kept only if
 //        dot(n, p) + d > margin for every plane, i.e. on-the-wall and outside Gaussians go.
 // Highlights: an optional Recolor paints chosen rows (segmented objects, SplatHighlights): the

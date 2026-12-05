@@ -20,7 +20,11 @@ How it connects:
          and "@@ERROR {json}" (failed); every other line is log text. The same lines go to
          <run>/pipeline.log.
        * Cancel: create the file <run>/CANCEL; the running stage is stopped (in WSL too).
-       * Paths in result.json are absolute paths on the machine that runs this script.
+       * Paths in <run>/result.json are relative to the repo root (absolute only for folders
+         outside it), so runs can be copied to another machine; the @@RESULT line carries
+         the same result with absolute paths for the process that is waiting for it.
+       * Run names (--name or the default <video>_<date_time>) keep only letters, digits, _
+         and -; a name whose reconstruction folder already exists is refused.
        This is a demo pipeline, not a validated measurement or safety system.
 
 Prompts file (.txt): objects separated by commas or new lines, e.g. "robotic arm, white box".
@@ -135,10 +139,32 @@ def to_wsl_path(path: Path | str) -> str:
     return "/mnt/" + p.drive[0].lower() + "/" + "/".join(p.parts[1:])
 
 
+def safe_name(text: str) -> str:
+    """A run name that is safe as one folder name here AND inside WSL: letters, digits, _ and -.
+
+    The name becomes <out>/<name> and the teammate pipeline's data/<name>, and is used in a
+    pkill pattern on cancel, so separators, '..', spaces and shell characters are replaced.
+    """
+    return re.sub(r"[^A-Za-z0-9_-]+", "_", text).strip("_") or "run"
+
+
 def run_name(video: Path | None, dataset: Path | None) -> str:
+    """Default run name: <video or dataset name>_<date>_<time>, unique per second."""
     stem = (video.stem if video else dataset.name) if (video or dataset) else "run"
-    stem = re.sub(r"[^A-Za-z0-9_-]+", "_", stem).strip("_") or "run"
-    return f"{stem}_{datetime.now():%Y%m%d_%H%M%S}"
+    return f"{safe_name(stem)}_{datetime.now():%Y%m%d_%H%M%S}"
+
+
+def portable(path: Path | str) -> str:
+    """Path relative to the repo root (forward slashes) when it lies inside it, else unchanged.
+
+    result.json stays valid when the repo, or just outputs/, is copied to another machine: the
+    Unity start menu resolves relative paths against the base folder, then the run folder.
+    """
+    p = Path(path).resolve()
+    try:
+        return p.relative_to(REPO).as_posix()
+    except ValueError:      # outside the repo (e.g. --out elsewhere): only the absolute path works
+        return str(p)
 
 
 # ------------------------------------------------------------------ process helpers -----------
@@ -265,11 +291,26 @@ def resolve_fps(args):
     R.line(f"[reconstruction] video {duration:.0f} s -> fps {fps:g} (~{int(duration * fps)} frames)")
 
 
+def data_dir_exists(args, data_dir: str) -> bool:
+    """True when the teammate pipeline's data/<name> folder already exists (locally or in WSL)."""
+    if args.backend == "local":
+        return Path(data_dir).exists()
+    probe = subprocess.run(wsl_prefix(args) + [f"test -e {shlex.quote(data_dir)}"],
+                           check=False, capture_output=True)
+    return probe.returncode == 0   # wsl.exe failing to start also lands here as "missing"
+
+
 def reconstruct(args, run_dir: Path, name: str) -> Path:
+    """Runs the teammate pipeline into data/<name> and copies the results to <run>/recon."""
     cmd, data_dir = reconstruction_command(args, name)
     if args.dry_run:
         R.line("[reconstruction] dry run: " + " ".join(shlex.quote(c) for c in cmd))
         return run_dir / "recon"
+    # The teammate pipeline never overwrites: if data/<name> exists it silently writes to
+    # data/<name>_2, and copy_back would then copy the OLD folder's results. Refuse instead.
+    if data_dir_exists(args, data_dir):
+        raise PipelineError(f"the reconstruction folder {data_dir} already exists (an earlier run "
+                            "with the same name): choose another --name")
 
     def stop_remote():
         if args.backend == "wsl":   # terminating wsl.exe does not stop the Linux processes
@@ -453,9 +494,11 @@ def resolve_executable(value: str) -> str:
 
 def main(argv=None) -> int:
     args = parse_args(argv)
-    name = args.name or run_name(args.video, args.from_dataset)
+    name = safe_name(args.name) if args.name else run_name(args.video, args.from_dataset)
     run_dir = (args.out / name).resolve()
     try:
+        if args.name and name != args.name:
+            R.line(f"Run name '{args.name}' -> '{name}' (only letters, digits, _ and - are kept)")
         if run_dir.exists():
             raise PipelineError(f"{run_dir} already exists: choose another --name")
         run_dir.mkdir(parents=True)
@@ -504,15 +547,20 @@ def main(argv=None) -> int:
         hl = highlights(args, run_dir, ply, results)
 
         found = [r.rpartition(":")[2] for r in results]
-        result = {"version": 1, "run_dir": str(run_dir), "ply": str(ply.resolve()),
-                  "highlights": str(hl.resolve()) if hl else None, "metric": metric,
+        result = {"version": 1, "run_dir": run_dir, "ply": ply, "highlights": hl, "metric": metric,
                   "meters_per_unit": 1.0 if metric else None,
                   "objects": found, "not_found": [p["id"] for p in prompts if p["id"] not in found],
-                  "dataset": str(dataset), "minutes": round((time.time() - t0) / 60, 1),
+                  "dataset": dataset, "minutes": round((time.time() - t0) / 60, 1),
                   "dry_run": args.dry_run}
-        (run_dir / "result.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
+        paths = ("run_dir", "ply", "highlights", "dataset")
+        # On disk: paths relative to the repo, so a copied repo or outputs/ folder still opens.
+        on_disk = {k: (portable(v) if k in paths and v is not None else v) for k, v in result.items()}
+        (run_dir / "result.json").write_text(json.dumps(on_disk, indent=1), encoding="utf-8")
         R.stage("done", f"finished in {result['minutes']} min")
-        R.event("RESULT", **result)
+        # Live protocol line for the Unity process that started this run: absolute paths, since
+        # it opens them right away on this machine and its working folder may be another one.
+        R.event("RESULT", **{k: (str(Path(v).resolve()) if k in paths and v is not None else v)
+                             for k, v in result.items()})
         return 0
     except Cancelled as exc:
         R.event("ERROR", message=str(exc), cancelled=True, run_dir=str(run_dir))

@@ -44,7 +44,7 @@ Each milestone: recompile, zero console errors, short note below.
   console with examples and schema view. Review pass 2026-12-04: thread safety (AppLog, socket),
   registry JSON type errors, viewpoints per reconstruction.
 - **Viewer quality (2026-12-04):** start pose inside the room (`SplatStartPose`, origin + check +
-  grid fallback); haze/floater cleaning is offline in `digital-or/scripts/clean_splat.py`.
+  grid fallback); haze/floater cleaning is offline in `digital-or/tools/splat_cleanup/clean_cpu.py`.
 - **Runtime cleaning (2026-12-04):** F2 panel / `set_min_opacity`: opacity threshold per file,
   filtered copy rendered, saved per key. Room barriers (P + click, RANSAC along the click ray, cut on/outside,
   surfaces, F2 on/off safe spot) done 2026-12-04.
