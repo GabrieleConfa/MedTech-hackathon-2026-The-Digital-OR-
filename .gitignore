@@ -65,3 +65,9 @@ tools/difix_remote/manifest_local.txt
 
 # Pipeline runs (one folder per video) and the teammate pipeline's local data
 outputs/runs/
+
+# Claude Code files (local notes and settings, not part of the project)
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+.mcp.json

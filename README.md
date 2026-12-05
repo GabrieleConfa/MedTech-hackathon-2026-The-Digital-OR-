@@ -340,7 +340,7 @@ file `<run_dir>/CANCEL`: the running stage is stopped within a second (inside WS
 Built in Unity 6000.6.3f1 with [aras-p/UnityGaussianSplatting](https://github.com/aras-p/UnityGaussianSplatting)
 v2.0.0 (MIT). Modules: Splat (loading, orientation, robust bounds, start pose, picking, cleaning,
 highlights), Navigation, Measurement, Registry, Commands (JSON interface), UI, Launcher (start
-menu). Details: `unity/CLAUDE.md`.
+menu). Code: `unity/Assets/DigitalOR/` (one folder per module).
 
 ### Controls (F1 shows them in the app)
 
