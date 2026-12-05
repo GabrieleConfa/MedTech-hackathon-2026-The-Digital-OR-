@@ -178,7 +178,11 @@ namespace DigitalOR.Launcher
                 try
                 {
                     var r = JsonUtility.FromJson<PipelineResult>(File.ReadAllText(f));
-                    if (r == null || r.dry_run || string.IsNullOrEmpty(r.ply) || !File.Exists(r.ply)) continue;
+                    if (r == null) continue;
+                    // Paths may be relative (a copied viewer package): to the base folder, then the run folder.
+                    r.ply = ResolveResultPath(r.ply, d.FullName);
+                    r.highlights = ResolveResultPath(r.highlights, d.FullName);
+                    if (r.dry_run || string.IsNullOrEmpty(r.ply) || !File.Exists(r.ply)) continue;
                     var objs = r.objects != null && r.objects.Length > 0 ? string.Join(", ", r.objects) : "no objects";
                     m_Previous.Add(($"{d.Name}   ({objs}{(r.metric ? ", meters" : "")})", r));
                 }
@@ -401,7 +405,24 @@ namespace DigitalOR.Launcher
                 foreach (var c in new[] { d.FullName, Path.Combine(d.FullName, "digital-or") })
                     if (File.Exists(Path.Combine(c, "scripts", "run_pipeline.py"))) return c;
             }
+            // 3. A viewer-only package (no repository): the first folder above the app with outputs/runs.
+            for (var d = new DirectoryInfo(Path.GetFullPath(Path.Combine(Application.dataPath, ".."))); d != null; d = d.Parent)
+                if (Directory.Exists(Path.Combine(d.FullName, "outputs", "runs"))) return d.FullName;
             return null;
+        }
+
+        // result.json from the pipeline holds absolute paths; a copied package can hold paths
+        // relative to its base folder (the one with outputs/) or to the run folder.
+        private string ResolveResultPath(string path, string runDir)
+        {
+            if (string.IsNullOrEmpty(path) || Path.IsPathRooted(path)) return path;
+            foreach (var root in new[] { m_Repo, runDir })
+            {
+                if (string.IsNullOrEmpty(root)) continue;
+                var full = Path.GetFullPath(Path.Combine(root, path));
+                if (File.Exists(full) || Directory.Exists(full)) return full;
+            }
+            return path;
         }
 
         private static bool IsVideo(string path) =>
